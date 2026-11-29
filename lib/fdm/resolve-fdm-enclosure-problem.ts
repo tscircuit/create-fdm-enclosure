@@ -9,6 +9,7 @@ import { assertApertureFitsEnclosure } from "./assert-aperture-fits-enclosure"
 import { DEFAULT_FDM_DESIGN_RULES, type FdmDesignRules } from "./design-rules"
 import { getDerivedApertureDepth } from "./get-derived-aperture-depth"
 import { getFdmApertureInwardProjection } from "./get-fdm-aperture-inward-projection"
+import { getHorizontalApertureAxisExtents } from "./get-horizontal-aperture-axis-extents"
 import {
   getApertureIncidenceDegrees,
   resolveFirstFaceAlongApertureAxis,
@@ -132,14 +133,23 @@ export const resolveFdmEnclosureProblem = (
       // a finite profile projects to width/cos(incidence). Fit validation must
       // inspect that realized opening, not the authored square-on width, while
       // still allowing partial overlap that deliberately wraps a box corner.
-      const projectedWidth = isHorizontalFace(face)
-        ? width
-        : width / Math.abs(Math.cos((incidenceDegrees * Math.PI) / 180))
+      const fitExtents = isHorizontalFace(face)
+        ? getHorizontalApertureAxisExtents({
+            shape: aperture.shape,
+            width,
+            height,
+            rotationDegrees: rotation,
+          })
+        : {
+            width:
+              width / Math.abs(Math.cos((incidenceDegrees * Math.PI) / 180)),
+            height,
+          }
       assertApertureFitsEnclosure({
         face,
         center,
-        width: projectedWidth,
-        height,
+        width: fitExtents.width,
+        height: fitExtents.height,
         dimensions,
         prefix,
       })
